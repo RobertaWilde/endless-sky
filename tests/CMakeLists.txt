@@ -41,6 +41,7 @@ target_sources(EndlessSkyTests PRIVATE
 	unit/src/test_orderedMap.cpp
 	unit/src/test_point.cpp
 	unit/src/test_random.cpp
+	unit/src/test_save_chain.cpp
 	unit/src/test_scrollVar.cpp
 	unit/src/test_set.cpp
 	unit/src/test_ship.cpp

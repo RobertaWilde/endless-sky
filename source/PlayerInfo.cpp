@@ -45,6 +45,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "RaidFleet.h"
 #include "Random.h"
 #include "SavedGame.h"
+#include "SaveChain.h"
 #include "ScanType.h"
 #include "Ship.h"
 #include "ShipEvent.h"
@@ -329,7 +330,16 @@ void PlayerInfo::Load(const filesystem::path &path, const shared_ptr<PilotProfil
 	// Register derived conditions now, so old primary versions can load into them.
 	RegisterDerivedConditions();
 
-	DataFile file(path);
+	string data;
+	string error;
+	if(!SaveChain::ReadFile(path, data, &error))
+	{
+		if(!error.empty())
+			Logger::Log(error, Logger::Level::ERROR);
+		return;
+	}
+	istringstream input(data);
+	DataFile file(input);
 	for(const DataNode &child : file)
 	{
 		const string &key = child.Token(0);
@@ -670,15 +680,21 @@ void PlayerInfo::Save() const
 				if(Files::Exists(toMove))
 				{
 					string file = rootPrevious + to_string(i + 1) + ".txt";
-					Files::Move(toMove, file);
-					pilot->AddSave(file);
+					if(SaveChain::Move(toMove, file))
+						pilot->AddSave(file);
+					else
+						Logger::Log("Unable to move saved game backup \"" + toMove + "\".",
+							Logger::Level::ERROR);
 				}
 			}
 			if(Files::Exists(filePath))
 			{
 				string file = rootPrevious + "1.txt";
-				Files::Move(filePath, file);
-				pilot->AddSave(file);
+				if(SaveChain::Copy(filePath, file))
+					pilot->AddSave(file);
+				else
+					Logger::Log("Unable to copy saved game backup \"" + filePath + "\".",
+						Logger::Level::ERROR);
 			}
 			if(planet->HasServices())
 				Save(rootPrevious + "spaceport.txt");
@@ -5124,12 +5140,22 @@ void PlayerInfo::Autosave() const
 void PlayerInfo::Save(const string &filePath) const
 {
 	if(transactionSnapshot)
-		transactionSnapshot->SaveToPath(filePath);
+	{
+		SaveChain chain(filePath);
+		string error;
+		if(!chain.Write(transactionSnapshot->SaveToString(), &error))
+			Logger::Log(error, Logger::Level::ERROR);
+	}
 	else
 	{
-		DataWriter out(filePath);
+		DataWriter out;
 		Save(out);
-		pilot->AddSave(filePath);
+		SaveChain chain(filePath);
+		string error;
+		if(chain.Write(out.SaveToString(), &error))
+			pilot->AddSave(filePath);
+		else
+			Logger::Log(error, Logger::Level::ERROR);
 	}
 }
 

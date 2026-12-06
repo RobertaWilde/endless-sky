@@ -37,6 +37,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "PlayerInfo.h"
 #include "Preferences.h"
 #include "Rectangle.h"
+#include "SaveChain.h"
 #include "shader/StarField.h"
 #include "StartConditionsPanel.h"
 #include "text/Truncate.h"
@@ -46,6 +47,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include <algorithm>
 #include <ranges>
+#include <sstream>
 
 using namespace std;
 
@@ -54,7 +56,11 @@ namespace {
 	string FileDate(const filesystem::path &filename)
 	{
 		string date = "0000-00-00";
-		DataFile file(filename);
+		string data;
+		if(!SaveChain::ReadFile(filename, data))
+			return date;
+		istringstream input(data);
+		DataFile file(input);
 		for(const DataNode &node : file)
 			if(node.Token(0) == "date")
 			{
@@ -593,14 +599,16 @@ void LoadPanel::SnapshotCallback(const string &name)
 void LoadPanel::WriteSnapshot(const filesystem::path &sourceFile, const filesystem::path &snapshotName)
 {
 	// Copy the autosave to a new, named file.
-	if(Files::Copy(sourceFile, snapshotName))
+	string error;
+	if(SaveChain::Copy(sourceFile, snapshotName, &error))
 	{
 		UpdateLists();
 		selectedFile = Files::Name(snapshotName);
 		loadedInfo.Load(Files::Saves() / selectedFile);
 	}
 	else
-		GetUI().Push(DialogPanel::Info("Error: unable to create the file \"" + snapshotName.string() + "\"."));
+		GetUI().Push(DialogPanel::Info("Error: unable to create the file \"" + snapshotName.string()
+			+ "\": " + error));
 }
 
 
@@ -648,9 +656,9 @@ void LoadPanel::DeleteSave()
 {
 	loadedInfo.Clear();
 	filesystem::path path = Files::Saves() / selectedFile;
-	Files::Delete(path);
-	if(Files::Exists(path))
-		GetUI().Push(DialogPanel::Info("Deleting snapshot file failed."));
+	string error;
+	if(!SaveChain::Delete(path, &error))
+		GetUI().Push(DialogPanel::Info("Deleting snapshot file failed: " + error));
 
 	selectedFile.clear();
 	UpdateLists();

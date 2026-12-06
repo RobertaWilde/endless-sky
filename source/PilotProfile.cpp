@@ -22,6 +22,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Files.h"
 #include "GameData.h"
 #include "PlayerInfo.h"
+#include "SaveChain.h"
 #include "UI.h"
 
 #include <cassert>
@@ -169,7 +170,7 @@ void PilotProfile::DeleteProfile(const std::shared_ptr<PilotProfile> &pilot, UI 
 	for(const std::string &file : pilot->Files() | views::keys)
 	{
 		filesystem::path path = Files::Saves() / file;
-		Files::Delete(path);
+		SaveChain::Delete(path);
 		failed |= Files::Exists(path);
 	}
 	if(!onlySaves)

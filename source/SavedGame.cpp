@@ -23,12 +23,16 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "text/Format.h"
 #include "GameData.h"
 #include "Information.h"
+#include "Logger.h"
 #include "Planet.h"
 #include "PlayerInfo.h"
+#include "SaveChain.h"
 #include "Ship.h"
 #include "image/Sprite.h"
 #include "image/SpriteSet.h"
 #include "System.h"
+
+#include <sstream>
 
 using namespace std;
 
@@ -64,7 +68,19 @@ SavedGame::SavedGame(const PlayerInfo &player)
 void SavedGame::Load(const filesystem::path &path)
 {
 	Clear();
-	DataFile file(path);
+	string data;
+	string error;
+	if(!SaveChain::ReadFile(path, data, &error))
+	{
+		if(!error.empty())
+			Logger::Log(error, Logger::Level::ERROR);
+		return;
+	}
+	if(data.empty())
+		return;
+
+	istringstream input(data);
+	DataFile file(input);
 	if(file.begin() != file.end())
 		this->path = path;
 

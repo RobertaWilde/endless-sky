@@ -26,6 +26,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Planet.h"
 #include "PlayerInfo.h"
 #include "Port.h"
+#include "SaveChain.h"
 #include "Ship.h"
 #include "Shop.h"
 #include "image/Sprite.h"
@@ -36,6 +37,8 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include <map>
 #include <ranges>
 #include <set>
+#include <sstream>
+#include <stdexcept>
 
 using namespace std;
 
@@ -768,7 +771,12 @@ namespace {
 		if(recentPath.empty() || !Files::Exists(recentPath))
 			return;
 
-		DataFile file(recentPath);
+		string data;
+		string error;
+		if(!SaveChain::ReadFile(recentPath, data, &error))
+			throw runtime_error(error);
+		istringstream input(data);
+		DataFile file(input);
 
 		DataWriter out;
 		out.Write("changes");
