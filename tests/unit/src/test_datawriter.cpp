@@ -20,10 +20,33 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 // ... and any system includes needed for the test file.
 #include "../../../source/DataNode.h"
+#include "../../../source/Files.h"
+
+#include <filesystem>
+#include <system_error>
 
 namespace { // test namespace
 
+namespace fs = std::filesystem;
+
 // #region mock data
+class TemporaryDirectory {
+public:
+	explicit TemporaryDirectory(const fs::path &path)
+		: path(path)
+	{
+		fs::remove_all(path);
+		fs::create_directories(path);
+	}
+	~TemporaryDirectory()
+	{
+		std::error_code ignored;
+		fs::remove_all(path, ignored);
+	}
+
+
+	fs::path path;
+};
 // #endregion mock data
 
 
@@ -180,6 +203,32 @@ TEST_CASE( "DataWriter::Write", "[datawriter][write]" ) {
 			THEN( "the node can be written" ) {
 				writer.Write(node);
 				CHECK( writer.SaveToString() == "first line\n\tsecond line\n\t\tinner\n\tthird\n" );
+			}
+		}
+	}
+}
+
+SCENARIO( "DataWriter saves files atomically", "[datawriter][files]" ) {
+	TemporaryDirectory directory(fs::temp_directory_path() / "endless-sky-datawriter-test");
+	const fs::path savePath = directory.path / "save.txt";
+	const fs::path tempPath = fs::path(savePath.string() + ".tmp");
+
+	GIVEN( "an existing save file" ) {
+		{
+			DataWriter writer(savePath);
+			writer.Write("old");
+		}
+		REQUIRE( Files::Read(savePath) == "old\n" );
+
+		WHEN( "the save file is overwritten" ) {
+			{
+				DataWriter writer(savePath);
+				writer.Write("new");
+			}
+
+			THEN( "the complete new contents are saved without a temporary file" ) {
+				CHECK( Files::Read(savePath) == "new\n" );
+				CHECK_FALSE( Files::Exists(tempPath) );
 			}
 		}
 	}

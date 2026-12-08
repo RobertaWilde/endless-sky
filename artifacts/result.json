@@ -1,0 +1,24 @@
+{
+  "uid": "73023",
+  "harness": "Codex CLI",
+  "snapshotUrl": "https://github.com/RobertaWilde/srs/commit/e01b8aaa2ee5c1e0dd5f9a9b2087447cc0ef81aa",
+  "harnessVersion": "codex-cli 0.167.2",
+  "operatingSystem": "Ubuntu 26.04.1 LTS",
+  "operatingSystemCell": [
+    "MacOS/Linux"
+  ],
+  "outputDirectory": "/home/dev/feedback/uid73023",
+  "wslDistro": "Ubuntu-26.04",
+  "B": {
+    "success": true,
+    "side": "B",
+    "distro": "Ubuntu-26.04",
+    "sessionId": "01a252fe-e078-7d52-a979-d02e0b84f298",
+    "turnId": "01a252fe-e091-7eb1-9461-d74313729f0f",
+    "commitSha": "b31ee5169b2cc8249962ce3c055703dc3c5fd25a",
+    "commitUrl": "https://github.com/RobertaWilde/srs/commit/b31ee5169b2cc8249962ce3c055703dc3c5fd25a",
+    "remoteBranch": "73023-B",
+    "tracePath": "/home/dev/feedback/uid73023/artifacts/trace.jsonl",
+    "attempts": 1
+  }
+}

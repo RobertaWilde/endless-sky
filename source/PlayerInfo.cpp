@@ -664,21 +664,23 @@ void PlayerInfo::Save() const
 			string root = filePath.substr(0, filePath.length() - 4);
 			const int previousCount = Preferences::GetPreviousSaveCount();
 			const string rootPrevious = root + "~~previous-";
+			// Copy the backups rather than moving them so that the current save
+			// remains loadable until the new save has been atomically written.
 			for(int i = previousCount - 1; i > 0; --i)
 			{
-				const string toMove = rootPrevious + to_string(i) + ".txt";
-				if(Files::Exists(toMove))
+				const string previous = rootPrevious + to_string(i) + ".txt";
+				if(Files::Exists(previous))
 				{
 					string file = rootPrevious + to_string(i + 1) + ".txt";
-					Files::Move(toMove, file);
-					pilot->AddSave(file);
+					if(Files::Copy(previous, file))
+						pilot->AddSave(file);
 				}
 			}
 			if(Files::Exists(filePath))
 			{
 				string file = rootPrevious + "1.txt";
-				Files::Move(filePath, file);
-				pilot->AddSave(file);
+				if(Files::Copy(filePath, file))
+					pilot->AddSave(file);
 			}
 			if(planet->HasServices())
 				Save(rootPrevious + "spaceport.txt");

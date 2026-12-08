@@ -74,6 +74,8 @@ public:
 	static std::shared_ptr<std::iostream> Open(const std::filesystem::path &path, bool write = false);
 	static std::string Read(const std::filesystem::path &path);
 	static std::string Read(const std::shared_ptr<std::iostream> &file);
+	// Atomically replace the contents of the given file. On failure, the
+	// previous file is left untouched.
 	static void Write(const std::filesystem::path &path, const std::string &data);
 	static void Write(const std::shared_ptr<std::iostream> &file, const std::string &data);
 	static void CreateFolder(const std::filesystem::path &path);

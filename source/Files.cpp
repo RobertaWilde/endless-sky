@@ -21,12 +21,21 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "SDL.h"
 
 #include <algorithm>
+#include <cerrno>
 #include <fstream>
 #include <iostream>
 #include <map>
 #include <mutex>
 #include <sstream>
 #include <stdexcept>
+#include <system_error>
+
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <fcntl.h>
+#include <unistd.h>
+#endif
 
 using namespace std;
 
@@ -44,6 +53,101 @@ namespace {
 	filesystem::path testPath;
 
 	shared_ptr<iostream> errorLog;
+	// Prevent two writes from using the same temporary file at the same time.
+	mutex writeMutex;
+
+	// Write the given data to a temporary file and atomically replace the
+	// destination with it. This ensures that a crash can only leave either the
+	// old file or the complete new file in place.
+	bool WriteAtomically(const filesystem::path &path, const string &data)
+	{
+		lock_guard<mutex> lock(writeMutex);
+		filesystem::path tempPath = path;
+		tempPath += ".tmp";
+
+#ifdef _WIN32
+		HANDLE file = CreateFileW(tempPath.c_str(), GENERIC_WRITE, 0, nullptr,
+			CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+		if(file == INVALID_HANDLE_VALUE)
+			return false;
+
+		bool success = true;
+		size_t offset = 0;
+		while(offset < data.size())
+		{
+			constexpr DWORD MAX_WRITE = 1u << 30;
+			DWORD size = static_cast<DWORD>(min<size_t>(MAX_WRITE, data.size() - offset));
+			DWORD written = 0;
+			if(!WriteFile(file, data.data() + offset, size, &written, nullptr) || written != size)
+			{
+				success = false;
+				break;
+			}
+			offset += written;
+		}
+		if(success && !FlushFileBuffers(file))
+			success = false;
+		if(!CloseHandle(file))
+			success = false;
+
+		if(success)
+			success = MoveFileExW(tempPath.c_str(), path.c_str(),
+				MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+		if(!success)
+			DeleteFileW(tempPath.c_str());
+#else
+		int file = open(tempPath.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0666);
+		if(file == -1)
+			return false;
+
+		bool success = true;
+		size_t offset = 0;
+		while(offset < data.size())
+		{
+			ssize_t written = write(file, data.data() + offset, data.size() - offset);
+			if(written == -1)
+			{
+				if(errno == EINTR)
+					continue;
+				success = false;
+				break;
+			}
+			if(written == 0)
+			{
+				success = false;
+				break;
+			}
+			offset += written;
+		}
+		if(success && fsync(file) == -1)
+			success = false;
+		if(close(file) == -1)
+			success = false;
+
+		if(success)
+			success = rename(tempPath.c_str(), path.c_str()) == 0;
+		if(!success)
+		{
+			error_code ignored;
+			filesystem::remove(tempPath, ignored);
+			return false;
+		}
+
+		// Make the rename itself durable, so a power failure cannot revert to
+		// the old file after its replacement was reported as complete.
+		filesystem::path parent = path.parent_path();
+		if(parent.empty())
+			parent = ".";
+		int directory = open(parent.c_str(), O_RDONLY);
+		if(directory != -1)
+		{
+			fsync(directory);
+			close(directory);
+		}
+#endif
+
+		return true;
+	}
 
 	// Open the given folder in a separate window.
 	void OpenFolder(const filesystem::path &path)
@@ -498,7 +602,7 @@ string Files::Read(const shared_ptr<iostream> &file)
 
 void Files::Write(const filesystem::path &path, const string &data)
 {
-	Write(Open(path, true), data);
+	WriteAtomically(path, data);
 }
 
 
