@@ -172,6 +172,8 @@ target_sources(EndlessSkyLib PRIVATE
 	HiringPanel.cpp
 	HiringPanel.h
 	HitHelper.h
+	HotbarSave.cpp
+	HotbarSave.h
 	InfoPanelState.cpp
 	InfoPanelState.h
 	Information.cpp

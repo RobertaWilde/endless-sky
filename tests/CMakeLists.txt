@@ -37,6 +37,7 @@ target_sources(EndlessSkyTests PRIVATE
 	unit/src/test_exclusiveItem.cpp
 	unit/src/test_firecommand.cpp
 	unit/src/test_formationPattern.cpp
+	unit/src/test_hotbarSave.cpp
 	unit/src/test_main.cpp
 	unit/src/test_orderedMap.cpp
 	unit/src/test_point.cpp
