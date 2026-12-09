@@ -24,6 +24,8 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "output-capture.hpp"
 
 // ... and any system includes needed for the test file.
+#include <cmath>
+#include <cstdlib>
 #include <string>
 #include <vector>
 
@@ -243,6 +245,67 @@ SCENARIO( "Determining if a token is numeric", "[IsNumber][Parsing][DataNode]" )
 			);
 			CAPTURE( strNum ); // Log the value if the assertion fails.
 			CHECK( DataNode::IsNumber(strNum) );
+		}
+	}
+}
+
+SCENARIO( "Parsing numeric tokens to the exact platform-independent value", "[Value][Parsing][DataNode]" ) {
+	GIVEN( "Common decimals that the previous digit-accumulation plus pow parser rounded one ULP away" ) {
+		THEN( "they equal the correctly rounded double literal" ) {
+			CHECK( DataNode::Value("0.1") == 0.1 );
+			CHECK( DataNode::Value("0.3") == 0.3 );
+			CHECK( DataNode::Value("0.6") == 0.6 );
+			CHECK( DataNode::Value("1.2") == 1.2 );
+			CHECK( DataNode::Value("15484.3") == 15484.3 );
+			CHECK( DataNode::Value("-43997.1") == -43997.1 );
+		}
+	}
+	GIVEN( "Integers, signs and exponent notation" ) {
+		THEN( "they parse to the expected double" ) {
+			CHECK( DataNode::Value("0") == 0. );
+			CHECK( DataNode::Value("-1") == -1. );
+			CHECK( DataNode::Value("+42") == 42. );
+			CHECK( DataNode::Value("1000000000000000") == 1000000000000000. );
+			CHECK( DataNode::Value("1e3") == 1000. );
+			CHECK( DataNode::Value("1.23e2") == 123. );
+			CHECK( DataNode::Value("1E-2") == 0.01 );
+		}
+	}
+	GIVEN( "Digit runs longer than a 64-bit integer can accumulate" ) {
+		THEN( "they parse to the nearest double instead of overflowing" ) {
+			CHECK( DataNode::Value("99999999999999999999") == 1e20 );
+			const double longDigits = std::strtod("123456789012345678901234567890", nullptr);
+			CHECK( DataNode::Value("123456789012345678901234567890") == longDigits );
+		}
+	}
+	GIVEN( "Extreme exponents" ) {
+		THEN( "they map to the IEEE infinity or zero result" ) {
+			CHECK( std::isinf(DataNode::Value("1e999")) );
+			CHECK( DataNode::Value("1e999") > 0. );
+			CHECK( std::isinf(DataNode::Value("-1e999")) );
+			CHECK( DataNode::Value("-1e999") < 0. );
+			CHECK( DataNode::Value("1e-999") == 0. );
+			CHECK( std::signbit(DataNode::Value("-1e-999")) );
+			CHECK_FALSE( std::signbit(DataNode::Value("1e-999")) );
+		}
+	}
+	GIVEN( "Degenerate tokens accepted by IsNumber" ) {
+		THEN( "the historical zero result and sign are preserved" ) {
+			CHECK( DataNode::Value(".") == 0. );
+			CHECK( DataNode::Value("e") == 0. );
+			CHECK( DataNode::Value("+") == 0. );
+			CHECK( DataNode::Value("-") == 0. );
+			CHECK( std::signbit(DataNode::Value("-")) );
+			CHECK_FALSE( std::signbit(DataNode::Value("+")) );
+		}
+	}
+	GIVEN( "A DataNode index holding a numeric token" ) {
+		DataNode node;
+		node.AddToken("value");
+		node.AddToken("0.3");
+		THEN( "Value(index) uses the same exact parsing as the static helper" ) {
+			CHECK( node.Value(1) == DataNode::Value("0.3") );
+			CHECK( node.Value(1) == 0.3 );
 		}
 	}
 }

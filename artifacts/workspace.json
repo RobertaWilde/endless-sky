@@ -1,0 +1,17 @@
+{
+  "root": "/home/dev/feedback/uid74583",
+  "B": "/home/dev/feedback/uid74583",
+  "sha": "034d26277a8c63db16956879d1d0dc6a626ce5d3",
+  "wslDistro": "Ubuntu-26.04",
+  "source": {
+    "owner": "endless-sky",
+    "repo": "endless-sky",
+    "sha": "034d26277a8c63db16956879d1d0dc6a626ce5d3"
+  },
+  "fork": {
+    "owner": "RobertaWilde",
+    "repo": "endless-sky",
+    "cloneUrl": "https://github.com/RobertaWilde/endless-sky.git"
+  },
+  "at": "2026-12-09T07:56:42.367Z"
+}

@@ -19,9 +19,88 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Logger.h"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
+#include <cstdint>
+#include <limits>
 
 using namespace std;
+
+
+
+namespace {
+	// Map a decimal token that std::from_chars rejects as out of range to the
+	// IEEE-754 result that every platform agrees on. This is only reached for
+	// extreme exponents; ordinary save values take the exact fast path below.
+	double ParseOutOfRangeNumber(const string &token)
+	{
+		const bool negative = !token.empty() && token[0] == '-';
+
+		size_t pos = (token[0] == '-' || token[0] == '+') ? 1 : 0;
+		size_t mantissaDigits = 0;
+		size_t digitsAfterPoint = 0;
+		size_t firstSignificant = 0;
+		bool foundSignificant = false;
+
+		while(pos < token.size() && token[pos] >= '0' && token[pos] <= '9')
+		{
+			if(token[pos] != '0' && !foundSignificant)
+			{
+				foundSignificant = true;
+				firstSignificant = mantissaDigits;
+			}
+			++mantissaDigits;
+			++pos;
+		}
+		if(pos < token.size() && token[pos] == '.')
+		{
+			++pos;
+			while(pos < token.size() && token[pos] >= '0' && token[pos] <= '9')
+			{
+				if(token[pos] != '0' && !foundSignificant)
+				{
+					foundSignificant = true;
+					firstSignificant = mantissaDigits;
+				}
+				++mantissaDigits;
+				++digitsAfterPoint;
+				++pos;
+			}
+		}
+
+		int64_t exponent = 0;
+		if(pos < token.size() && (token[pos] == 'e' || token[pos] == 'E'))
+		{
+			++pos;
+			int64_t exponentSign = 1;
+			if(pos < token.size() && (token[pos] == '-' || token[pos] == '+'))
+			{
+				if(token[pos] == '-')
+					exponentSign = -1;
+				++pos;
+			}
+			while(pos < token.size() && token[pos] >= '0' && token[pos] <= '9')
+			{
+				// Only the sign of a very large exponent matters for the
+				// overflow/underflow classification, so saturate instead of
+				// risking signed integer overflow on an absurd digit run.
+				if(exponent < 1000000)
+					exponent = exponent * 10 + (token[pos] - '0');
+				++pos;
+			}
+			exponent *= exponentSign;
+		}
+
+		// Order of magnitude of the first significant digit in scientific form.
+		const int64_t order = exponent
+			+ static_cast<int64_t>(mantissaDigits - 1 - firstSignificant)
+			- static_cast<int64_t>(digitsAfterPoint);
+
+		if(order >= 308)
+			return copysign(numeric_limits<double>::infinity(), negative ? -1. : 1.);
+		return copysign(0., negative ? -1. : 1.);
+	}
+}
 
 
 
@@ -143,45 +222,32 @@ double DataNode::Value(const string &token)
 		Logger::Log("Cannot convert value \"" + token + "\" to a number.", Logger::Level::WARNING);
 		return 0.;
 	}
-	const char *it = token.c_str();
 
-	// Check for leading sign.
-	double sign = (*it == '-') ? -1. : 1.;
-	it += (*it == '-' || *it == '+');
+	// Parse through the standard library instead of accumulating the digits in
+	// a fixed-width integer and scaling with pow(). from_chars uses the C
+	// locale and rounds to the nearest representable double, so every platform
+	// and compiler reads the same bits; it also cannot overflow while
+	// accumulating a long digit run and is at least as fast as the old path.
+	// Strip the leading sign ourselves because from_chars does not accept a
+	// leading '+' on every standard library, and apply it to the parsed
+	// magnitude (a sign flip is exact).
+	const bool negative = !token.empty() && token[0] == '-';
+	const char *begin = token.c_str();
+	const char *end = begin + token.size();
+	if(begin != end && (*begin == '-' || *begin == '+'))
+		++begin;
+	double value = 0.;
+	const from_chars_result result = from_chars(begin, end, value);
+	if(result.ec == errc{} && result.ptr == end)
+		return negative ? -value : value;
 
-	// Digits before the decimal point.
-	int64_t value = 0;
-	while(*it >= '0' && *it <= '9')
-		value = (value * 10) + (*it++ - '0');
+	// Extreme exponents are reported as out of range without writing a value.
+	if(result.ec == errc::result_out_of_range)
+		return ParseOutOfRangeNumber(token);
 
-	// Digits after the decimal point (if any).
-	int64_t power = 0;
-	if(*it == '.')
-	{
-		++it;
-		while(*it >= '0' && *it <= '9')
-		{
-			value = (value * 10) + (*it++ - '0');
-			--power;
-		}
-	}
-
-	// Exponent.
-	if(*it == 'e' || *it == 'E')
-	{
-		++it;
-		int64_t eSign = (*it == '-') ? -1 : 1;
-		it += (*it == '-' || *it == '+');
-
-		int64_t exponent = 0;
-		while(*it >= '0' && *it <= '9')
-			exponent = (exponent * 10) + (*it++ - '0');
-
-		power += eSign * exponent;
-	}
-
-	// Compose the return value.
-	return copysign(value * pow(10., power), sign);
+	// IsNumber accepts a few empty forms such as "." or "e" that from_chars
+	// rejects; preserve the historical zero result, including signed zero.
+	return copysign(0., negative ? -1. : 1.);
 }
 
 
