@@ -245,6 +245,9 @@ target_sources(EndlessSkyLib PRIVATE
 	OrderedMap.h
 	Outfit.cpp
 	Outfit.h
+	OutfitAttributeComparison.cpp
+	OutfitAttributeComparison.h
+	OutfitComparison.h
 	OutfitInfoDisplay.cpp
 	OutfitInfoDisplay.h
 	OutfitterPanel.cpp
