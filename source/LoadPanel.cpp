@@ -613,7 +613,17 @@ void LoadPanel::LoadCallback()
 	gamePanels.Reset();
 	gamePanels.CanSave(true);
 
-	player.Load(loadedInfo.Path(), selectedPilot);
+	try
+	{
+		player.Load(loadedInfo.Path(), selectedPilot);
+	}
+	catch(const exception &error)
+	{
+		GetUI().Push(DialogPanel::Info(
+			"Unable to load the selected save.\n\n" + string(error.what())
+			+ "\n\nThe original save was not replaced. The detailed rejection reason is also written to the error log."));
+		return;
+	}
 
 	// Scale any new masks that might have been added by the newly loaded save file.
 	GameData::GetMaskManager().ScaleMasks();

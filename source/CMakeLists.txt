@@ -307,6 +307,8 @@ target_sources(EndlessSkyLib PRIVATE
 	Sale.h
 	SavedGame.cpp
 	SavedGame.h
+	SaveMigration.cpp
+	SaveMigration.h
 	ScanType.h
 	Screen.cpp
 	Screen.h

@@ -45,6 +45,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "RaidFleet.h"
 #include "Random.h"
 #include "SavedGame.h"
+#include "SaveMigration.h"
 #include "ScanType.h"
 #include "Ship.h"
 #include "ShipEvent.h"
@@ -302,6 +303,19 @@ void PlayerInfo::New(const StartConditions &start, const shared_ptr<PilotProfile
 // Load player information from a saved game file.
 void PlayerInfo::Load(const filesystem::path &path, const shared_ptr<PilotProfile> &pilot)
 {
+	SaveMigration::FileOptions migrationOptions;
+	const SaveMigration::FileResult migrationResult = SaveMigration::MigrateFile(path, migrationOptions);
+	if(!migrationResult.ok())
+	{
+		const string reason = migrationResult.FailureReason();
+		Logger::Log("Refusing to load save \"" + path.string() + "\": " + reason, Logger::Level::ERROR);
+		throw runtime_error("Unable to migrate save file \"" + path.string() + "\": " + reason);
+	}
+	if(migrationResult.changed)
+		Logger::Log("Migrated save schema " + to_string(migrationResult.sourceVersion) + " to "
+			+ to_string(migrationResult.targetVersion) + ": " + SaveMigration::DescribeResult(migrationResult),
+			Logger::Level::INFO);
+
 	// Make sure any previously loaded data is cleared.
 	Clear();
 	this->pilot = pilot;
@@ -5140,6 +5154,7 @@ void PlayerInfo::Save(DataWriter &out) const
 	// Basic player information and persistent UI settings:
 
 	// Pilot information:
+	out.Write(SaveMigration::kVersionKey, SaveMigration::kCurrentSchemaVersion);
 	out.Write("pilot", firstName, lastName);
 	out.Write("original name", originalFirstName, originalLastName);
 	out.Write("date", date.Day(), date.Month(), date.Year());
