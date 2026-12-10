@@ -31,6 +31,8 @@ target_sources(EndlessSkyLib PRIVATE
 	AsteroidField.h
 	BankPanel.cpp
 	BankPanel.h
+	BattleReplay.cpp
+	BattleReplay.h
 	Bitset.cpp
 	Bitset.h
 	BoardingPanel.cpp
@@ -300,6 +302,10 @@ target_sources(EndlessSkyLib PRIVATE
 	Rectangle.h
 	RenderBuffer.cpp
 	RenderBuffer.h
+	ReplayPlayback.cpp
+	ReplayPlayback.h
+	ReplayTool.cpp
+	ReplayTool.h
 	RouteEdge.cpp
 	RouteEdge.h
 	RoutePlan.cpp

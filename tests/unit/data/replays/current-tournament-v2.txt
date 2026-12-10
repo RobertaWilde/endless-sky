@@ -1,0 +1,34 @@
+# Same tournament battle as legacy-tournament-v1.txt, exported by the
+# current release in canonical schema 2 form. The compatibility player must
+# produce a byte identical frame trace from both files.
+battle-replay
+	schema 2
+	seed 20261130
+	frame-rate 60
+	recorded-at "2026-11-30T21:14:00+08:00"
+	arena "Sigma-17"
+	ships
+		ship 1 name "Aurora" faction "Republic"
+			position x 1200 y 800
+			heading 90
+			hull 1000
+			shield 500
+			energy 200
+		ship 2 name "Corsair" faction "Pirate"
+			position x 1260 y 820
+			heading 270
+			hull 900
+			shield 300
+			energy 180
+	events
+		event 0 spawn ship 1
+		event 0 spawn ship 2
+		event 30 steer ship 1 heading 90 thrust 1
+		event 60 fire ship 1 weapon "Pulse Cannon" weapon-index 0
+		event 90 damage target 2 weapon "Pulse Cannon" amount 42
+		event 110 damage target 2 weapon "Pulse Cannon" amount 400
+		event 120 destroy ship 2
+	outcome
+		winner 1
+		frames 150
+		checksum 0x156e261da9c707c1

@@ -1,0 +1,19 @@
+# A legacy replay with a corrupted numeric field. Opening it in the new
+# version must fail with a diagnostic that names the exact field and line.
+battle-replay
+	version 1
+	seed 20261130
+	"frames per second" 60
+	arena "Sigma-17"
+	ships
+		ship 1 "Aurora" "Republic"
+			position 1200 800
+			heading 90
+			"hull points" "full"
+			"shield points" 500
+	events
+		tick 0 spawn 1
+		tick 60 shoot 1 "Pulse Cannon" 0
+	outcome
+		winner 1
+		ticks 60

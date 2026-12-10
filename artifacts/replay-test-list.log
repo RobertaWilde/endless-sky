@@ -1,0 +1,21 @@
+All available test cases:
+  Read failures locate the exact field, code and source line
+      [BattleReplay]
+  ReadFile reports IO failures and works on temporary files
+      [BattleReplay]
+  Trace comparison localizes the first diverging field and frame
+      [ReplayPlayback]
+  Read limits and malformed input never crash the reader
+      [BattleReplay]
+  Legacy schema 1 tournament replay migrates and reads every field
+      [BattleReplay]
+  Legacy and current recordings of one battle playback identically
+      [ReplayPlayback]
+  ReplayTool command handler returns actionable exit codes
+      [ReplayTool]
+  Legacy to current migration is canonical and idempotent
+      [BattleReplay]
+  Unknown future fields are warnings but known fields still read
+      [BattleReplay]
+9 test cases
+

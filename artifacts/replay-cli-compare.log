@@ -1,0 +1,30 @@
+=== Endless Sky battle replay compatibility check ===
+Replay: tests/unit/data/replays/legacy-tournament-v1.txt
+Battle replay report for tests/unit/data/replays/legacy-tournament-v1.txt
+Schema: v1 -> v2
+Migrations applied: replay-schema-v1-to-v2
+Summary: 0 error(s), 0 warning(s)
+RESULT: REPLAY_READ_OK (2 ships, 7 events)
+
+Read status: OK
+Recording checksum: recorded=0x156e261da9c707c1 recomputed=0x156e261da9c707c1
+Checksum verification: MATCH
+Playback: 150 frame(s), playback checksum=0xcedeb1d968e27b0d, winner 1
+RESULT: REPLAY_CONSISTENT (old recording plays with the same process)
+Final state at frame 149:
+  ship 1 Aurora (Republic): pos=(2160, 800) heading=90 hull=1000 shield=500 energy=200 alive=yes
+  ship 2 Corsair (Pirate): pos=(1260, 820) heading=270 hull=758 shield=0 energy=180 alive=no
+Active projectiles: 0
+
+--- Cross version trace comparison ---
+Comparison replay: tests/unit/data/replays/current-tournament-v2.txt
+Battle replay report for tests/unit/data/replays/current-tournament-v2.txt
+Schema: v2 (current)
+Summary: 0 error(s), 0 warning(s)
+RESULT: REPLAY_READ_OK (2 ships, 7 events)
+
+Trace comparison: 150 frame(s) vs 150 frame(s)
+RESULT: PLAYBACK_TRACES_IDENTICAL (process consistent across schema versions)
+
+Compatibility result: the recording is readable by the current version,
+its legacy fields were migrated and the played process matches the recorded checksum.

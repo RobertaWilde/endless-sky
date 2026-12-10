@@ -1,0 +1,10 @@
+=== Endless Sky battle replay compatibility check ===
+Replay: tests/unit/data/replays/corrupt-field-v1.txt
+Battle replay report for tests/unit/data/replays/corrupt-field-v1.txt
+Schema: v1 -> v2
+Migrations applied: replay-schema-v1-to-v2
+[ERROR REPLAY_FIELD_TYPE] line 12 field 'ships[0].hull': resource value must be a finite number (expected number, observed 'full')
+Summary: 1 error(s), 0 warning(s)
+RESULT: REPLAY_READ_FAILED: [ERROR REPLAY_FIELD_TYPE] line 12 field 'ships[0].hull': resource value must be a finite number (expected number, observed 'full')
+The replay was rejected. Fix the field reported above (field path and line)
+and re-record or re-export the tournament material.

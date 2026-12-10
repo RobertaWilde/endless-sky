@@ -1,0 +1,34 @@
+# Endless Sky tournament battle replay recorded by the previous release.
+# Battle replay schema 1: legacy field names and event verbs. The current
+# release must migrate this file and play the battle with identical process.
+battle-replay
+	version 1
+	seed 20261130
+	"frames per second" 60
+	"recorded at" "2026-11-30T21:14:00+08:00"
+	arena "Sigma-17"
+	ships
+		ship 1 "Aurora" "Republic"
+			position 1200 800
+			heading 90
+			"hull points" 1000
+			"shield points" 500
+			energy 200
+		ship 2 "Corsair" "Pirate"
+			position 1260 820
+			heading 270
+			"hull points" 900
+			"shield points" 300
+			energy 180
+	events
+		tick 0 spawn 1
+		tick 0 spawn 2
+		tick 30 steer 1 90 1
+		tick 60 shoot 1 "Pulse Cannon" 0
+		tick 90 hit 2 "Pulse Cannon" 42
+		tick 110 hit 2 "Pulse Cannon" 400
+		tick 120 destroy 2
+	outcome
+		winner 1
+		ticks 150
+		checksum 0x156e261da9c707c1

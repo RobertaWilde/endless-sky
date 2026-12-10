@@ -41,6 +41,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Preferences.h"
 #include "PrintData.h"
 #include "Random.h"
+#include "ReplayTool.h"
 #include "Screen.h"
 #include "image/SpriteSet.h"
 #include "shader/SpriteShader.h"
@@ -116,6 +117,8 @@ int main(int argc, char *argv[])
 	bool noTestMute = false;
 	uint64_t nWorkerThreads = 0;
 	string testToRunName;
+	string replayPath;
+	string replayAgainstPath;
 
 	// Whether the game has encountered errors while loading.
 	bool hasErrors = false;
@@ -157,10 +160,20 @@ int main(int argc, char *argv[])
 			Random::SetFixedSeed(std::stoull(*it));
 		else if(arg == "--tq-threads" && *++it)
 			nWorkerThreads = std::stoull(*it);
+		else if(arg == "--replay" && *++it)
+			replayPath = *it;
+		else if(arg == "--replay-against" && *++it)
+			replayAgainstPath = *it;
 	}
 
 	if(nWorkerThreads)
 		TaskQueue::SetWorkerThreadCount(nWorkerThreads);
+
+	// Battle replay compatibility tool: migrate and play older recordings
+	// without initializing the graphical engine or loading game data.
+	if(!replayPath.empty())
+		return ReplayTool::RunReplay(replayPath, replayAgainstPath, std::cout);
+
 	printData = PrintData::IsPrintDataArgument(argv);
 	Files::Init(argv);
 
@@ -690,6 +703,11 @@ void PrintHelp()
 		" it will be given this value." << endl;
 	cerr << "    --tq-threads <number>: sets the number of threads used for the internal queue of tasks."
 		" Not specifying this will use a default depending on your system. Has to be at least 1." << endl;
+	cerr << "    --replay <path>: read a battle replay recording, migrate older schema versions,"
+		" report any unreadable field with its logical path and source line, verify the" << endl;
+	cerr << "        recording checksum and play the battle back deterministically." << endl;
+	cerr << "    --replay-against <path>: together with --replay, compare the played frame trace"
+		" against a second recording and locate the first diverging frame and field." << endl;
 	PrintData::Help();
 	cerr << endl;
 	cerr << "Report bugs to: <https://github.com/endless-sky/endless-sky/issues>" << endl;

@@ -1,0 +1,9 @@
+=== Endless Sky battle replay compatibility check ===
+Replay: /nonexistent/replay-80351.txt
+Battle replay report for /nonexistent/replay-80351.txt
+Schema: unversioned input
+[ERROR REPLAY_IO_FAILURE] field '$file': cannot stat replay file: No such file or directory (expected readable file, observed '/nonexistent/replay-80351.txt')
+Summary: 1 error(s), 0 warning(s)
+RESULT: REPLAY_READ_FAILED: [ERROR REPLAY_IO_FAILURE] field '$file': cannot stat replay file: No such file or directory (expected readable file, observed '/nonexistent/replay-80351.txt')
+The replay was rejected. Fix the field reported above (field path and line)
+and re-record or re-export the tournament material.
